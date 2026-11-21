@@ -204,7 +204,7 @@ def optimize_image_for_api(image_bytes, max_side=768, quality=75):
     except Exception:
         return image_bytes
 
- def ask_groq(question, image_bytes, mime_type, history=None):
+def ask_groq(question, image_bytes, mime_type, history=None):
     api_key = st.secrets.get("GROQ_API_KEY", "")
     model = st.secrets.get("GROQ_MODEL", DEFAULT_MODEL)
     if not api_key:
