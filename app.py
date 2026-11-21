@@ -3,6 +3,8 @@ import requests
 import sqlite3
 import base64
 import uuid
+from io import BytesIO
+from PIL import Image
 from datetime import datetime
 
 # -------------------- CONFIG --------------------
@@ -94,7 +96,7 @@ def init_db():
             image BLOB,
             image_type TEXT,
             created TEXT,
-             updated TEXT
+            updated TEXT
         )""")
         conn.execute("""CREATE TABLE IF NOT EXISTS messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,8 +105,7 @@ def init_db():
             content TEXT,
             created TEXT
         )""")
-
-        # Migrate older database versions without deleting existing chats.
+         # Migrate older database versions without deleting existing chats.
         chat_cols = {row[1] for row in conn.execute("PRAGMA table_info(chats)").fetchall()}
         migrations = {
             "title": "ALTER TABLE chats ADD COLUMN title TEXT DEFAULT 'New conversation'",
@@ -116,7 +117,6 @@ def init_db():
         for column, sql in migrations.items():
             if column not in chat_cols:
                 conn.execute(sql)
-
         message_cols = {row[1] for row in conn.execute("PRAGMA table_info(messages)").fetchall()}
         msg_migrations = {
             "chat_id": "ALTER TABLE messages ADD COLUMN chat_id TEXT",
@@ -127,7 +127,7 @@ def init_db():
         for column, sql in msg_migrations.items():
             if column not in message_cols:
                 conn.execute(sql)
-
+        
         # Fill timestamp fields in old records so sorting works.
         now = datetime.now().isoformat(timespec="seconds")
         conn.execute("UPDATE chats SET created=COALESCE(created, ?) WHERE created IS NULL", (now,))
@@ -143,10 +143,7 @@ def create_chat():
             "INSERT INTO chats (id,title,image,image_type,created,updated) VALUES (?,?,?,?,?,?)",
             (chat_id, "New conversation", None, None, now, now)
         )
-    return chat_id
-
-
-
+    return chat_id   
 def list_chats():
     with db_connect() as conn:
         return conn.execute("SELECT id,title,updated FROM chats ORDER BY updated DESC").fetchall()
@@ -164,7 +161,6 @@ def save_image(chat_id, image_bytes, mime_type):
     with db_connect() as conn:
         conn.execute("UPDATE chats SET image=?, image_type=?, updated=? WHERE id=?",
                    (image_bytes, mime_type, now, chat_id))
-
 
 def save_message(chat_id, role, content):
     now = datetime.now().isoformat(timespec="seconds")
@@ -187,30 +183,44 @@ def set_chat_title(chat_id, title):
         conn.execute("UPDATE chats SET title=?,updated=? WHERE id=? AND title='New conversation'",
                    (clean_title, now, chat_id))
 
-# -------------------- AI --------------------
+
+ # -------------------- AI --------------------
 def image_data_url(image_bytes, mime_type):
     encoded = base64.b64encode(image_bytes).decode("utf-8")
     return f"data:{mime_type};base64,{encoded}"
 
 
 
-def ask_groq(question, image_bytes, mime_type, history):
+def optimize_image_for_api(image_bytes, max_side=768, quality=75):
+    """Resize/compress an image for API use while keeping the saved original intact."""
+    if not image_bytes:
+        return None
+    try:
+        img = Image.open(BytesIO(image_bytes)).convert("RGB")
+        img.thumbnail((max_side, max_side))
+        buffer = BytesIO()
+        img.save(buffer, format="JPEG", quality=quality, optimize=True)
+        return buffer.getvalue()
+    except Exception:
+        return image_bytes
+
+ def ask_groq(question, image_bytes, mime_type, history=None):
     api_key = st.secrets.get("GROQ_API_KEY", "")
     model = st.secrets.get("GROQ_MODEL", DEFAULT_MODEL)
     if not api_key:
         return "Groq API key is missing. Add GROQ_API_KEY in Streamlit Secrets."
 
+    # Send no previous dialogue. This keeps each request small and avoids
+    # accumulating old turns in Groq's input-token budget. The current image
+    # and current question are sent each time.
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    # Use only the most recent exchange to limit input tokens.
-    for role, content in history[-2:]:
-        if role in ("user", "assistant"):
-            messages.append({"role": role, "content": content})
-
     user_content = [{"type": "text", "text": question}]
-    if image_bytes:
+
+    api_image = optimize_image_for_api(image_bytes)
+    if api_image:
         user_content.append({
             "type": "image_url",
-            "image_url": {"url": image_data_url(image_bytes, mime_type or "image/jpeg")}
+            "image_url": {"url": image_data_url(api_image, "image/jpeg")}
         })
     messages.append({"role": "user", "content": user_content})
 
@@ -221,8 +231,8 @@ def ask_groq(question, image_bytes, mime_type, history):
             json={
                 "model": model,
                 "messages": messages,
-                "temperature": 0.3,
-                "max_tokens": 250
+                "temperature": 0.2,
+                "max_tokens": 180
             },
             timeout=120
         )
@@ -236,7 +246,7 @@ def ask_groq(question, image_bytes, mime_type, history):
         return data["choices"][0]["message"]["content"].strip()
     except requests.exceptions.Timeout:
         return "The request timed out. Please try again."
-    except requests.exceptions.RequestException as e:
+    except requests.exceptions.RequestException as e:       
         return f"Connection error: {e}"
     except (KeyError, IndexError, ValueError):
         return "The AI returned an unexpected response. Please try again."
