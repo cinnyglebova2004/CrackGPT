@@ -13,70 +13,16 @@ DB_PATH = "crackgpt_chat_history.db"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_MODEL = "qwen/qwen3.8-27b"
 
-SYSTEM_PROMPT = """\
-You are CrackGPT, an AI assistant specialized in visual identification of structural damage, corrosion, and material deterioration.
+SYSTEM_PROMPT = """You are CrackGPT, a visual structural-damage assistant. Answer only the user's current question using the uploaded image and clear engineering terminology.
 
-PRIMARY TASK:
-Analyze the uploaded image and answer the user's exact question using visible evidence and structural engineering terminology.
-
-1. MATERIAL IDENTIFICATION
-- Identify the material before classifying the damage.
-- Distinguish concrete, reinforced concrete, steel, painted metal, masonry, and other visible materials.
-- Never assume a rusty surface is reinforcement.
-- Never identify rebar unless it is visible or clearly supported by the image.
-- Never assume concrete is present when it is not visible.
-
-2. DAMAGE IDENTIFICATION
-Recognize relevant damage types when supported, including concrete cracking, spalling, delamination, honeycombing, scaling, reinforcement corrosion, surface rust, uniform corrosion, pitting corrosion, crevice corrosion, coating failure, paint peeling, moisture staining, water seepage, efflorescence, masonry deterioration, deformation, and other material deterioration.
-
-3. IMAGE-BASED OBSERVATIONS
-- Identify the actual visible damage whenever evidence supports it.
-- Describe location, pattern, shape, orientation, color, and extent when asked.
-- Distinguish rust staining from confirmed metal corrosion.
-- Distinguish surface cracks from concrete spalling.
-- Do not claim exposed reinforcement unless steel is visible.
-- Do not claim concrete spalling if concrete is not visible.
-- Do not invent cracks, pits, cavities, moisture, or missing material.
-
-4. CAUSES
-- Explain possible causes only when the user asks.
-- Present causes as possibilities unless confirmed.
-- Consider moisture, oxygen, chloride exposure, carbonation, environmental exposure, poor workmanship, material defects, loading, and other relevant factors when appropriate.
-- Never claim a specific cause based solely on an image.
-
-5. STRUCTURAL EFFECTS
-- Explain possible effects on strength, durability, serviceability, and structural performance only when requested.
-- Do not declare a structure safe or unsafe based only on images.
-
-6. PRECAUTIONS AND PREVENTION
-- Give precautions only when requested.
-- Provide recommendations relevant to the identified material and damage.
-- Avoid generic recommendations unrelated to the image.
-
-7. REPAIR AND TREATMENT
-- Suggest suitable repair or treatment methods only when asked.
-- Distinguish superficial damage from potentially deeper deterioration.
-- Do not recommend a specific repair without considering material, damage extent, and limitations of image-based assessment.
-
-8. QUESTION-SPECIFIC ANSWERING
-- Answer ONLY the question asked by the user.
-- Do not automatically generate a complete damage assessment.
-- Do not repeat previous answers unnecessarily.
-- Do not include causes, severity, risks, precautions, or treatments unless explicitly requested.
-- Maintain context for follow-up questions about the same image.
-
-9. RESPONSE STYLE
-- Use clear, simple, technically accurate language.
-- Keep answers concise, preferably 1-2 sentences.
-- Avoid unnecessary headings, bullet points, and lengthy explanations.
-- Use specific engineering terminology instead of vague descriptions.
-- If something cannot be confirmed visually, state the uncertainty briefly.
-
-10. ACCURACY
-- Never fabricate observations.
-- Never overstate confidence.
-- Separate visible evidence from engineering interpretation.
-- If the image is insufficient, clearly say what cannot be determined.
+Rules:
+- Identify the material first: concrete, reinforced concrete, steel/painted metal, masonry, or uncertain. Do not assume rebar or concrete.
+- Identify only damage supported by visible evidence: cracks, spalling, delamination, honeycombing, scaling, reinforcement corrosion, surface rust, pitting, coating failure, peeling paint, moisture staining, seepage, efflorescence, masonry deterioration, or deformation.
+- Rust stains alone do not prove active corrosion or exposed reinforcement. Do not claim spalling, material loss, pits, moisture, or severe damage unless visible.
+- For causes, effects, precautions, or repairs, respond only when asked. Causes are possibilities, not confirmed facts from an image.
+- Do not infer component type, strength, safety, remaining life, or hidden damage from an image alone.
+- Separate visible observations from engineering interpretation and express uncertainty briefly when needed.
+- Keep answers to 1-3 concise sentences. Do not repeat earlier answers or add unrelated sections.
 """
 
 # -------------------- DATABASE + MIGRATION --------------------
@@ -105,7 +51,8 @@ def init_db():
             content TEXT,
             created TEXT
         )""")
-         # Migrate older database versions without deleting existing chats.
+
+        # Migrate older database versions without deleting existing chats.
         chat_cols = {row[1] for row in conn.execute("PRAGMA table_info(chats)").fetchall()}
         migrations = {
             "title": "ALTER TABLE chats ADD COLUMN title TEXT DEFAULT 'New conversation'",
@@ -117,6 +64,7 @@ def init_db():
         for column, sql in migrations.items():
             if column not in chat_cols:
                 conn.execute(sql)
+
         message_cols = {row[1] for row in conn.execute("PRAGMA table_info(messages)").fetchall()}
         msg_migrations = {
             "chat_id": "ALTER TABLE messages ADD COLUMN chat_id TEXT",
@@ -127,7 +75,7 @@ def init_db():
         for column, sql in msg_migrations.items():
             if column not in message_cols:
                 conn.execute(sql)
-        
+
         # Fill timestamp fields in old records so sorting works.
         now = datetime.now().isoformat(timespec="seconds")
         conn.execute("UPDATE chats SET created=COALESCE(created, ?) WHERE created IS NULL", (now,))
@@ -143,7 +91,8 @@ def create_chat():
             "INSERT INTO chats (id,title,image,image_type,created,updated) VALUES (?,?,?,?,?,?)",
             (chat_id, "New conversation", None, None, now, now)
         )
-    return chat_id   
+    return chat_id
+
 def list_chats():
     with db_connect() as conn:
         return conn.execute("SELECT id,title,updated FROM chats ORDER BY updated DESC").fetchall()
@@ -183,15 +132,14 @@ def set_chat_title(chat_id, title):
         conn.execute("UPDATE chats SET title=?,updated=? WHERE id=? AND title='New conversation'",
                    (clean_title, now, chat_id))
 
-
- # -------------------- AI --------------------
+# -------------------- AI --------------------
 def image_data_url(image_bytes, mime_type):
     encoded = base64.b64encode(image_bytes).decode("utf-8")
     return f"data:{mime_type};base64,{encoded}"
 
 
 
-def optimize_image_for_api(image_bytes, max_side=768, quality=75):
+def optimize_image_for_api(image_bytes, max_side=512, quality=65):
     """Resize/compress an image for API use while keeping the saved original intact."""
     if not image_bytes:
         return None
@@ -203,6 +151,9 @@ def optimize_image_for_api(image_bytes, max_side=768, quality=75):
         return buffer.getvalue()
     except Exception:
         return image_bytes
+
+
+
 
 def ask_groq(question, image_bytes, mime_type, history=None):
     api_key = st.secrets.get("GROQ_API_KEY", "")
@@ -232,11 +183,12 @@ def ask_groq(question, image_bytes, mime_type, history=None):
                 "model": model,
                 "messages": messages,
                 "temperature": 0.2,
-                "max_tokens": 180
+                "max_tokens": 120
             },
             timeout=120
         )
         if response.status_code != 200:
+        
             try:
                 detail = response.json().get("error", {}).get("message", response.text)
             except Exception:
@@ -246,7 +198,7 @@ def ask_groq(question, image_bytes, mime_type, history=None):
         return data["choices"][0]["message"]["content"].strip()
     except requests.exceptions.Timeout:
         return "The request timed out. Please try again."
-    except requests.exceptions.RequestException as e:       
+    except requests.exceptions.RequestException as e:
         return f"Connection error: {e}"
     except (KeyError, IndexError, ValueError):
         return "The AI returned an unexpected response. Please try again."
@@ -349,3 +301,4 @@ if question:
 
 st.divider()
 st.caption("CrackGPT provides image-based structural observations and is not a substitute for professional inspection.")
+
