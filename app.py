@@ -136,25 +136,40 @@ def set_chat_title(chat_id, title):
 
 
 
+
 def render_labeled_message(role, content):
-    """Show a bright role label and let Streamlit render answer Markdown."""
+    """Display QUESTION with a red user icon and ANSWER with a green bot icon."""
     is_question = role == "user"
     label = "QUESTION" if is_question else "ANSWER"
-    icon = "?" if is_question else "✓"
     label_class = "question-label" if is_question else "answer-label"
+    icon_class = "question-icon" if is_question else "answer-icon"
+
+    if is_question:
+        icon_svg = """
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.5"></circle>
+          <path d="M5 20c.7-3.5 3.2-5.5 7-5.5s6.3 2 7 5.5"></path>
+        </svg>
+        """
+    else:
+        icon_svg = """
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="7" width="16" height="13" rx="3"></rect>
+          <path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 11v5M22 11v5"></path>
+        </svg>
+        """
 
     st.markdown(
         f"""
         <div class="qa-heading">
-            <span class="qa-icon">{icon}</span>
+            <span class="qa-icon {icon_class}">{icon_svg}</span>
             <span class="{label_class}">{label}</span>
         </div>
         """,
         unsafe_allow_html=True
     )
-    # Use Streamlit's Markdown renderer so **bold** appears as bold,
-    # rather than showing the literal asterisks.
     st.markdown(str(content))
+
 
 st.markdown("""
 <style>
@@ -165,44 +180,51 @@ st.markdown("""
     margin: 8px 0 10px 0;
 }
 .qa-icon {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 11px;
-    font-size: 22px;
-    font-weight: 900;
-    color: #ffffff;
-    box-shadow: 0 2px 8px rgba(0,0,0,.22);
+    box-shadow: 0 2px 8px rgba(0,0,0,.20);
 }
-.qa-heading:has(.question-label) .qa-icon {
-    background: #e32636;
+.qa-icon svg {
+    width: 25px;
+    height: 25px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
-.qa-heading:has(.answer-label) .qa-icon {
+.question-icon {
+    background: #E32636;
+}
+.answer-icon {
     background: #159447;
 }
 .question-label, .answer-label {
     display: inline-block;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 1.25px;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
     padding: 6px 11px;
     border-radius: 7px;
 }
 .question-label {
-    color: #ff287f;
-    background: #ffe3ef;
-    border: 1px solid #ff5b9c;
+    color: #C51F32;
+    background: #FFE3E7;
+    border: 1px solid #E32636;
 }
 .answer-label {
-    color: #008f7d;
-    background: #d9fff7;
-    border: 1px solid #00c9ad;
+    color: #087536;
+    background: #E0F7E8;
+    border: 1px solid #159447;
 }
 </style>
 """)
+
 
 # -------------------- AI --------------------
 def image_data_url(image_bytes, mime_type):
