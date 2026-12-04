@@ -371,4 +371,3 @@ if question:
 
 st.divider()
 st.caption("CrackGPT provides image-based structural observations and is not a substitute for professional inspection.")
-
