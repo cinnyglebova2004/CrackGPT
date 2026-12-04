@@ -1,26 +1,20 @@
-# CrackGPT
+CrackGPT - Original Layout Restored
 
-## Run locally
-1. Install Python 3.10 or newer.
-2. Run `pip install -r requirements.txt`.
-3. Create `.streamlit/secrets.toml` containing:
+Files:
+- app.py: original Streamlit chat layout restored; custom HTML/CSS/SVG message styling removed.
+- requirements.txt: minimal dependencies used by this app.
 
-   ```toml
-   GROQ_API_KEY = "YOUR_GROQ_API_KEY"
-   # Optional:
-   # GROQ_MODEL = "qwen/qwen3.8-27b"
-   ```
+To update GitHub:
+1. Replace the repository's app.py with this app.py.
+2. Replace requirements.txt with this requirements.txt.
+3. Commit both files.
+4. In Streamlit Community Cloud, open Manage app > Reboot.
 
-4. Run `streamlit run app.py`.
+If requirements installation still fails:
+1. Open Manage app > Logs.
+2. Copy the first actual pip error lines and share them. The generic page alone does not show which package failed.
 
-## Deploy
-Push `app.py` and `requirements.txt` to a GitHub repository. Create an app in
-Streamlit Community Cloud, select the repository and `app.py`, add `GROQ_API_KEY`
-under app Secrets, and deploy. Streamlit will provide the public URL.
+Streamlit Secrets must contain:
+GROQ_API_KEY = "your_actual_groq_api_key"
 
-## Notes
-- Chat history is stored in a local SQLite database.
-- Hosted local storage may not persist across restarts.
-- Never commit API keys or `secrets.toml`.
-- User turns are labeled QUESTION and assistant turns ANSWER.
-- This prototype does not replace a professional structural inspection.
+Do not put the API key in GitHub.
