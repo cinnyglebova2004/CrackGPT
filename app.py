@@ -135,53 +135,34 @@ def set_chat_title(chat_id, title):
 
 
 
+
 def render_labeled_message(role, content):
-    """Render visually distinct QUESTION and ANSWER cards."""
+    """Show a bright role label and let Streamlit render answer Markdown."""
     is_question = role == "user"
     label = "QUESTION" if is_question else "ANSWER"
     icon = "❓" if is_question else "🤖"
-    card_class = "question-card" if is_question else "answer-card"
     label_class = "question-label" if is_question else "answer-label"
-    safe_content = html.escape(str(content)).replace("\n", "<br>")
 
     st.markdown(
         f"""
-        <div class="qa-card {card_class}">
-            <div class="qa-heading">
-                <span class="qa-icon">{icon}</span>
-                <span class="{label_class}">{label}</span>
-            </div>
-            <div class="qa-content">{safe_content}</div>
+        <div class="qa-heading">
+            <span class="qa-icon">{icon}</span>
+            <span class="{label_class}">{label}</span>
         </div>
         """,
         unsafe_allow_html=True
     )
+    # Use Streamlit's Markdown renderer so **bold** appears as bold,
+    # rather than showing the literal asterisks.
+    st.markdown(str(content))
 
 st.markdown("""
 <style>
-/* Clear visual separation between the user's question and CrackGPT's answer */
-.qa-card {
-    border-radius: 14px;
-    padding: 16px 18px;
-    margin: 9px 0 17px 0;
-    border: 1px solid transparent;
-    box-shadow: 0 3px 12px rgba(0,0,0,.18);
-}
-.question-card {
-    background: linear-gradient(115deg, rgba(255, 77, 136, .17), rgba(255, 77, 136, .055));
-    border-color: rgba(255, 91, 150, .65);
-    border-left: 5px solid #ff3f8e;
-}
-.answer-card {
-    background: linear-gradient(115deg, rgba(0, 210, 190, .16), rgba(45, 130, 255, .07));
-    border-color: rgba(0, 220, 190, .58);
-    border-left: 5px solid #00d6b5;
-}
 .qa-heading {
     display: flex;
     align-items: center;
     gap: 11px;
-    margin-bottom: 11px;
+    margin: 8px 0 10px 0;
 }
 .qa-icon {
     width: 38px;
@@ -194,14 +175,6 @@ st.markdown("""
     font-size: 21px;
     box-shadow: 0 2px 8px rgba(0,0,0,.22);
 }
-.question-card .qa-icon {
-    color: #ffffff;
-    background: linear-gradient(135deg, #ff287f, #ff7043);
-}
-.answer-card .qa-icon {
-    color: #ffffff;
-    background: linear-gradient(135deg, #00bfa5, #168cff);
-}
 .question-label, .answer-label {
     display: inline-block;
     font-size: 12px;
@@ -211,20 +184,14 @@ st.markdown("""
     border-radius: 7px;
 }
 .question-label {
-    color: #ff78ad;
-    background: rgba(255, 50, 125, .17);
-    border: 1px solid rgba(255, 80, 145, .42);
+    color: #ff287f;
+    background: #ffe3ef;
+    border: 1px solid #ff5b9c;
 }
 .answer-label {
-    color: #4cebd0;
-    background: rgba(0, 210, 180, .15);
-    border: 1px solid rgba(0, 220, 190, .38);
-}
-.qa-content {
-    color: inherit;
-    line-height: 1.65;
-    font-size: 15px;
-    overflow-wrap: anywhere;
+    color: #008f7d;
+    background: #d9fff7;
+    border: 1px solid #00c9ad;
 }
 </style>
 """)
