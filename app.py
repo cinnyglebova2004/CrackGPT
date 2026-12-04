@@ -2,6 +2,7 @@ import streamlit as st
 import requests
 import sqlite3
 import base64
+import html
 import uuid
 from io import BytesIO
 from PIL import Image
@@ -131,6 +132,30 @@ def set_chat_title(chat_id, title):
     with db_connect() as conn:
         conn.execute("UPDATE chats SET title=?,updated=? WHERE id=? AND title='New conversation'",
                    (clean_title, now, chat_id))
+
+
+def render_labeled_message(role, content):
+    label = "QUESTION" if role == "user" else "ANSWER"
+    css_class = "question-label" if role == "user" else "answer-label"
+    safe_content = html.escape(str(content)).replace("\\n", "<br>")
+    st.markdown(
+        f'<div class="qa-card"><div class="{css_class}">{label}</div>'
+        f'<div class="qa-content">{safe_content}</div></div>',
+        unsafe_allow_html=True
+    )
+
+st.markdown("""
+<style>
+.qa-card { border: 1px solid rgba(128,128,128,.28); border-radius: 12px;
+           padding: 14px 16px; margin: 8px 0 14px 0; }
+.question-label, .answer-label { display: inline-block; font-size: 11px;
+    font-weight: 800; letter-spacing: 1px; padding: 5px 10px;
+    border-radius: 6px; margin-bottom: 9px; }
+.question-label { color: #1457a6; background: #e7f1ff; }
+.answer-label { color: #176b3a; background: #e5f6eb; }
+.qa-content { line-height: 1.55; }
+</style>
+""")
 
 # -------------------- AI --------------------
 def image_data_url(image_bytes, mime_type):
@@ -270,7 +295,7 @@ if saved_image:
 messages = get_messages(chat_id)
 for role, content in messages:
     with st.chat_message(role):
-        st.markdown(content)
+        render_labeled_message(role, content)
 
 # Question input. No automatic assessment is generated.
 question = st.chat_input("Ask CrackGPT about your image...")
@@ -288,13 +313,13 @@ if question:
 
 
     with st.chat_message("user"):
-        st.markdown(question)
+        render_labeled_message("user", question)
 
 
     with st.chat_message("assistant"):
         with st.spinner("Analyzing your question..."):
             answer = ask_groq(question, saved_image, saved_image_type, messages)
-        st.markdown(answer)
+        render_labeled_message("assistant", answer)
     save_message(chat_id, "assistant", answer)
     st.rerun()
 
