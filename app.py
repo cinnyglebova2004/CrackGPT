@@ -2,7 +2,6 @@ import streamlit as st
 import requests
 import sqlite3
 import base64
-import html
 import uuid
 from io import BytesIO
 from PIL import Image
@@ -135,77 +134,6 @@ def set_chat_title(chat_id, title):
 
 
 
-
-
-
-def render_labeled_message(role, content):
-    """Render a compact, reliable QUESTION or ANSWER header and its Markdown text."""
-    is_question = role == "user"
-    label = "QUESTION" if is_question else "ANSWER"
-    icon = "👤" if is_question else "🤖"
-    icon_class = "question-icon" if is_question else "answer-icon"
-    label_class = "question-label" if is_question else "answer-label"
-
-    st.markdown(
-        f"""
-        <div class="qa-heading">
-            <span class="qa-icon {icon_class}">{icon}</span>
-            <span class="{label_class}">{label}</span>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-    # Render the message separately so Markdown bold text and bullet points work.
-    st.markdown(str(content))
-
-
-st.markdown("""
-<style>
-.qa-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 8px 0 8px 0;
-}
-.qa-icon {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 10px;
-    font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
-    font-size: 21px;
-    line-height: 1;
-    box-sizing: border-box;
-}
-.question-icon {
-    background: #E32636;
-}
-.answer-icon {
-    background: #159447;
-}
-.question-label, .answer-label {
-    display: inline-block;
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    padding: 6px 10px;
-    border-radius: 7px;
-}
-.question-label {
-    color: #C51F32;
-    background: #FFE3E7;
-    border: 1px solid #E32636;
-}
-.answer-label {
-    color: #087536;
-    background: #E0F7E8;
-    border: 1px solid #159447;
-}
-</style>
-""")
 
 
 # -------------------- AI --------------------
@@ -345,7 +273,8 @@ if saved_image:
 # Show messages
 messages = get_messages(chat_id)
 for role, content in messages:
-    render_labeled_message(role, content)
+    with st.chat_message(role):
+        render_labeled_message(role, content)
 
 # Question input. No automatic assessment is generated.
 question = st.chat_input("Ask CrackGPT about your image...")
@@ -362,11 +291,14 @@ if question:
         set_chat_title(chat_id, question)
 
 
-    render_labeled_message("user", question)
+    with st.chat_message("user"):
+        render_labeled_message("user", question)
 
-    with st.spinner("Analyzing your question..."):
-        answer = ask_groq(question, saved_image, saved_image_type, messages)
-    render_labeled_message("assistant", answer)
+
+    with st.chat_message("assistant"):
+        with st.spinner("Analyzing your question..."):
+            answer = ask_groq(question, saved_image, saved_image_type, messages)
+        render_labeled_message("assistant", answer)
     save_message(chat_id, "assistant", answer)
     st.rerun()
 
