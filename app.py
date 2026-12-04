@@ -140,7 +140,7 @@ def render_labeled_message(role, content):
     """Show a bright role label and let Streamlit render answer Markdown."""
     is_question = role == "user"
     label = "QUESTION" if is_question else "ANSWER"
-    icon = "❓" if is_question else "🤖"
+    icon = "?" if is_question else "✓"
     label_class = "question-label" if is_question else "answer-label"
 
     st.markdown(
@@ -172,8 +172,16 @@ st.markdown("""
     align-items: center;
     justify-content: center;
     border-radius: 11px;
-    font-size: 21px;
+    font-size: 22px;
+    font-weight: 900;
+    color: #ffffff;
     box-shadow: 0 2px 8px rgba(0,0,0,.22);
+}
+.qa-heading:has(.question-label) .qa-icon {
+    background: #e32636;
+}
+.qa-heading:has(.answer-label) .qa-icon {
+    background: #159447;
 }
 .question-label, .answer-label {
     display: inline-block;
