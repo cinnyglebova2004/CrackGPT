@@ -136,74 +136,110 @@ def set_chat_title(chat_id, title):
 
 
 
+
 def render_labeled_message(role, content):
-    """Show distinct QUESTION and ANSWER labels with role-specific icons."""
+    """Display a red QUESTION icon or green ANSWER icon, followed by Markdown."""
     is_question = role == "user"
     label = "QUESTION" if is_question else "ANSWER"
-    icon = "👤" if is_question else "🤖"
     label_class = "question-label" if is_question else "answer-label"
     icon_class = "question-icon" if is_question else "answer-icon"
+
+    if is_question:
+        icon_svg = """
+        <svg class="qa-symbol" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="3.5"></circle>
+          <path d="M5 20c.7-4 3-6 7-6s6.3 2 7 6"></path>
+        </svg>
+        """
+    else:
+        icon_svg = """
+        <svg class="qa-symbol" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3v3"></path>
+          <path d="M10 3h4"></path>
+          <rect x="4" y="7" width="16" height="13" rx="3"></rect>
+          <path d="M2 11v5M22 11v5M8 16h8"></path>
+          <circle cx="9" cy="12" r=".8" class="qa-eye"></circle>
+          <circle cx="15" cy="12" r=".8" class="qa-eye"></circle>
+        </svg>
+        """
 
     st.markdown(
         f"""
         <div class="qa-heading">
-            <span class="qa-icon {icon_class}">{icon}</span>
+            <span class="qa-icon {icon_class}">{icon_svg}</span>
             <span class="{label_class}">{label}</span>
         </div>
         """,
         unsafe_allow_html=True
     )
-    # Streamlit renders Markdown correctly, including bold text and bullet points.
     st.markdown(str(content))
 
 
-st.markdown("""
-<style>
-.qa-heading {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    margin: 8px 0 10px 0;
-}
-.qa-icon {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 11px;
-    font-size: 21px;
-    line-height: 1;
-    filter: grayscale(1) brightness(0) invert(1);
-    box-shadow: 0 2px 8px rgba(0,0,0,.22);
-}
-.question-icon {
-    background: #e32636;
-}
-.answer-icon {
-    background: #159447;
-}
-.question-label, .answer-label {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 900;
-    letter-spacing: 1.25px;
-    padding: 6px 11px;
-    border-radius: 7px;
-}
-.question-label {
-    color: #c51f32;
-    background: #ffe3e7;
-    border: 1px solid #e32636;
-}
-.answer-label {
-    color: #087536;
-    background: #e0f7e8;
-    border: 1px solid #159447;
-}
-</style>
-""")
+# IMPORTANT: unsafe_allow_html=True is required for the style block.
+# Without it, Streamlit displays the CSS as ordinary page text.
+st.markdown(
+    """
+    <style>
+    .qa-heading {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin: 10px 0 8px 0;
+    }
+    .qa-icon {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        box-sizing: border-box;
+        box-shadow: 0 2px 7px rgba(0, 0, 0, 0.16);
+    }
+    .question-icon {
+        background-color: #E32636;
+    }
+    .answer-icon {
+        background-color: #159447;
+    }
+    .qa-symbol {
+        display: block;
+        width: 23px;
+        height: 23px;
+        fill: none;
+        stroke: #FFFFFF;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .qa-eye {
+        fill: #FFFFFF;
+        stroke: none;
+    }
+    .question-label,
+    .answer-label {
+        display: inline-block;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        padding: 6px 10px;
+        border-radius: 7px;
+    }
+    .question-label {
+        color: #C51F32;
+        background: #FFE3E7;
+        border: 1px solid #E32636;
+    }
+    .answer-label {
+        color: #087536;
+        background: #E0F7E8;
+        border: 1px solid #159447;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 
 # -------------------- AI --------------------
