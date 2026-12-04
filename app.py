@@ -135,7 +135,6 @@ def set_chat_title(chat_id, title):
 
 
 
-
 # -------------------- AI --------------------
 def image_data_url(image_bytes, mime_type):
     encoded = base64.b64encode(image_bytes).decode("utf-8")
@@ -274,7 +273,7 @@ if saved_image:
 messages = get_messages(chat_id)
 for role, content in messages:
     with st.chat_message(role):
-        render_labeled_message(role, content)
+        st.markdown(content)
 
 # Question input. No automatic assessment is generated.
 question = st.chat_input("Ask CrackGPT about your image...")
@@ -292,17 +291,18 @@ if question:
 
 
     with st.chat_message("user"):
-        render_labeled_message("user", question)
-
+        st.markdown(question)
 
     with st.chat_message("assistant"):
         with st.spinner("Analyzing your question..."):
             answer = ask_groq(question, saved_image, saved_image_type, messages)
-        render_labeled_message("assistant", answer)
+        st.markdown(answer)
     save_message(chat_id, "assistant", answer)
     st.rerun()
 
 
 st.divider()
 st.caption("CrackGPT provides image-based structural observations and is not a substitute for professional inspection.")
+
+
 
