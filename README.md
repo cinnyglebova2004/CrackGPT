@@ -1,20 +1,15 @@
-CrackGPT - Original Layout Restored
+CrackGPT: original chat layout restored
 
-Files:
-- app.py: original Streamlit chat layout restored; custom HTML/CSS/SVG message styling removed.
-- requirements.txt: minimal dependencies used by this app.
+1. Replace app.py and requirements.txt in your GitHub repository with these files.
+2. Commit both files.
+3. In Streamlit Community Cloud, open Manage app > Reboot.
 
-To update GitHub:
-1. Replace the repository's app.py with this app.py.
-2. Replace requirements.txt with this requirements.txt.
-3. Commit both files.
-4. In Streamlit Community Cloud, open Manage app > Reboot.
+This version removes the custom HTML/CSS/SVG message styling and uses Streamlit's
+native chat_message layout again. It preserves the uploaded app's Groq API,
+image upload, SQLite chat history, and system prompt.
 
-If requirements installation still fails:
-1. Open Manage app > Logs.
-2. Copy the first actual pip error lines and share them. The generic page alone does not show which package failed.
+If requirements still fail to install, open Manage app > Logs and share the
+first pip error lines. The generic requirements error screen does not identify
+which package failed.
 
-Streamlit Secrets must contain:
-GROQ_API_KEY = "your_actual_groq_api_key"
-
-Do not put the API key in GitHub.
+Keep GROQ_API_KEY in Streamlit Secrets, not in GitHub
