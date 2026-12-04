@@ -175,6 +175,7 @@ st.markdown("""
     border-radius: 11px;
     font-size: 21px;
     line-height: 1;
+    filter: grayscale(1) brightness(0) invert(1);
     box-shadow: 0 2px 8px rgba(0,0,0,.22);
 }
 .question-icon {
@@ -342,8 +343,7 @@ if saved_image:
 # Show messages
 messages = get_messages(chat_id)
 for role, content in messages:
-    with st.chat_message(role):
-        render_labeled_message(role, content)
+    render_labeled_message(role, content)
 
 # Question input. No automatic assessment is generated.
 question = st.chat_input("Ask CrackGPT about your image...")
@@ -360,14 +360,11 @@ if question:
         set_chat_title(chat_id, question)
 
 
-    with st.chat_message("user"):
-        render_labeled_message("user", question)
+    render_labeled_message("user", question)
 
-
-    with st.chat_message("assistant"):
-        with st.spinner("Analyzing your question..."):
-            answer = ask_groq(question, saved_image, saved_image_type, messages)
-        render_labeled_message("assistant", answer)
+    with st.spinner("Analyzing your question..."):
+        answer = ask_groq(question, saved_image, saved_image_type, messages)
+    render_labeled_message("assistant", answer)
     save_message(chat_id, "assistant", answer)
     st.rerun()
 
