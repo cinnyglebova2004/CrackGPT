@@ -2,6 +2,7 @@ import streamlit as st
 import requests
 import sqlite3
 import base64
+import html
 import uuid
 from io import BytesIO
 from PIL import Image
@@ -133,6 +134,75 @@ def set_chat_title(chat_id, title):
                    (clean_title, now, chat_id))
 
 
+
+
+def render_labeled_message(role, content):
+    """Show distinct QUESTION and ANSWER labels with role-specific icons."""
+    is_question = role == "user"
+    label = "QUESTION" if is_question else "ANSWER"
+    icon = "👤" if is_question else "🤖"
+    label_class = "question-label" if is_question else "answer-label"
+    icon_class = "question-icon" if is_question else "answer-icon"
+
+    st.markdown(
+        f"""
+        <div class="qa-heading">
+            <span class="qa-icon {icon_class}">{icon}</span>
+            <span class="{label_class}">{label}</span>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+    # Streamlit renders Markdown correctly, including bold text and bullet points.
+    st.markdown(str(content))
+
+
+st.markdown("""
+<style>
+.qa-heading {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    margin: 8px 0 10px 0;
+}
+.qa-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    font-size: 21px;
+    line-height: 1;
+    box-shadow: 0 2px 8px rgba(0,0,0,.22);
+}
+.question-icon {
+    background: #e32636;
+}
+.answer-icon {
+    background: #159447;
+}
+.question-label, .answer-label {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1.25px;
+    padding: 6px 11px;
+    border-radius: 7px;
+}
+.question-label {
+    color: #c51f32;
+    background: #ffe3e7;
+    border: 1px solid #e32636;
+}
+.answer-label {
+    color: #087536;
+    background: #e0f7e8;
+    border: 1px solid #159447;
+}
+</style>
+""")
 
 
 # -------------------- AI --------------------
@@ -273,7 +343,7 @@ if saved_image:
 messages = get_messages(chat_id)
 for role, content in messages:
     with st.chat_message(role):
-        st.markdown(content)
+        render_labeled_message(role, content)
 
 # Question input. No automatic assessment is generated.
 question = st.chat_input("Ask CrackGPT about your image...")
@@ -291,18 +361,17 @@ if question:
 
 
     with st.chat_message("user"):
-        st.markdown(question)
+        render_labeled_message("user", question)
+
 
     with st.chat_message("assistant"):
         with st.spinner("Analyzing your question..."):
             answer = ask_groq(question, saved_image, saved_image_type, messages)
-        st.markdown(answer)
+        render_labeled_message("assistant", answer)
     save_message(chat_id, "assistant", answer)
     st.rerun()
 
 
 st.divider()
 st.caption("CrackGPT provides image-based structural observations and is not a substitute for professional inspection.")
-
-
 
