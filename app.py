@@ -137,37 +137,25 @@ def set_chat_title(chat_id, title):
 
 
 
+
 def render_labeled_message(role, content):
-    """Display QUESTION with a red user icon and ANSWER with a green bot icon."""
+    """Render a compact, reliable QUESTION or ANSWER header and its Markdown text."""
     is_question = role == "user"
     label = "QUESTION" if is_question else "ANSWER"
-    label_class = "question-label" if is_question else "answer-label"
+    icon = "👤" if is_question else "🤖"
     icon_class = "question-icon" if is_question else "answer-icon"
-
-    if is_question:
-        icon_svg = """
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8" r="3.5"></circle>
-          <path d="M5 20c.7-3.5 3.2-5.5 7-5.5s6.3 2 7 5.5"></path>
-        </svg>
-        """
-    else:
-        icon_svg = """
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="4" y="7" width="16" height="13" rx="3"></rect>
-          <path d="M12 3v4M9 12h.01M15 12h.01M9 16h6M2 11v5M22 11v5"></path>
-        </svg>
-        """
+    label_class = "question-label" if is_question else "answer-label"
 
     st.markdown(
         f"""
         <div class="qa-heading">
-            <span class="qa-icon {icon_class}">{icon_svg}</span>
+            <span class="qa-icon {icon_class}">{icon}</span>
             <span class="{label_class}">{label}</span>
         </div>
         """,
         unsafe_allow_html=True
     )
+    # Render the message separately so Markdown bold text and bullet points work.
     st.markdown(str(content))
 
 
@@ -176,27 +164,21 @@ st.markdown("""
 .qa-heading {
     display: flex;
     align-items: center;
-    gap: 11px;
-    margin: 8px 0 10px 0;
+    gap: 10px;
+    margin: 8px 0 8px 0;
 }
 .qa-icon {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 11px;
-    box-shadow: 0 2px 8px rgba(0,0,0,.20);
-}
-.qa-icon svg {
-    width: 25px;
-    height: 25px;
-    fill: none;
-    stroke: #ffffff;
-    stroke-width: 1.9;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+    border-radius: 10px;
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+    font-size: 21px;
+    line-height: 1;
+    box-sizing: border-box;
 }
 .question-icon {
     background: #E32636;
@@ -208,8 +190,8 @@ st.markdown("""
     display: inline-block;
     font-size: 13px;
     font-weight: 800;
-    letter-spacing: 1.1px;
-    padding: 6px 11px;
+    letter-spacing: 1px;
+    padding: 6px 10px;
     border-radius: 7px;
 }
 .question-label {
@@ -363,8 +345,7 @@ if saved_image:
 # Show messages
 messages = get_messages(chat_id)
 for role, content in messages:
-    with st.chat_message(role):
-        render_labeled_message(role, content)
+    render_labeled_message(role, content)
 
 # Question input. No automatic assessment is generated.
 question = st.chat_input("Ask CrackGPT about your image...")
@@ -381,14 +362,11 @@ if question:
         set_chat_title(chat_id, question)
 
 
-    with st.chat_message("user"):
-        render_labeled_message("user", question)
+    render_labeled_message("user", question)
 
-
-    with st.chat_message("assistant"):
-        with st.spinner("Analyzing your question..."):
-            answer = ask_groq(question, saved_image, saved_image_type, messages)
-        render_labeled_message("assistant", answer)
+    with st.spinner("Analyzing your question..."):
+        answer = ask_groq(question, saved_image, saved_image_type, messages)
+    render_labeled_message("assistant", answer)
     save_message(chat_id, "assistant", answer)
     st.rerun()
 
